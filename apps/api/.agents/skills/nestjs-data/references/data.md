@@ -17,27 +17,27 @@ Drizzle v1 is published under the `rc` tag; its docs and these recipes are for v
 
 ```typescript
 // src/db/schema.ts
-import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sql } from 'drizzle-orm';
+import { index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
-export const users = sqliteTable("users", {
+export const users = sqliteTable('users', {
   id: integer().primaryKey({ autoIncrement: true }),
   email: text().notNull().unique(), // the database enforces it: see 409s below
 });
 
 export const notes = sqliteTable(
-  "notes",
+  'notes',
   {
     id: integer().primaryKey({ autoIncrement: true }),
-    userId: integer("user_id")
+    userId: integer('user_id')
       .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+      .references(() => users.id, { onDelete: 'cascade' }),
     title: text().notNull(),
-    createdAt: integer("created_at", { mode: "timestamp_ms" })
+    createdAt: integer('created_at', { mode: 'timestamp_ms' })
       .notNull()
       .default(sql`(unixepoch() * 1000)`),
   },
-  (t) => [index("notes_user_id_idx").on(t.userId, t.id)], // serves "this user's notes, by id"
+  (t) => [index('notes_user_id_idx').on(t.userId, t.id)], // serves "this user's notes, by id"
 );
 
 export type Note = typeof notes.$inferSelect;
@@ -46,8 +46,8 @@ export type NewNote = typeof notes.$inferInsert;
 
 ```typescript
 // src/db/relations.ts: only for relational queries (db.query...); foreign keys come from references()
-import { defineRelations } from "drizzle-orm";
-import * as schema from "./schema.js";
+import { defineRelations } from 'drizzle-orm';
+import * as schema from './schema.js';
 
 export const relations = defineRelations(schema, (r) => ({
   users: { notes: r.many.notes() },
@@ -55,8 +55,8 @@ export const relations = defineRelations(schema, (r) => ({
 }));
 
 // src/db/database.ts: the injected type depends on the relations, so name it once
-import type { LibSQLDatabase } from "drizzle-orm/libsql";
-import type { relations } from "./relations.js";
+import type { LibSQLDatabase } from 'drizzle-orm/libsql';
+import type { relations } from './relations.js';
 export type Database = LibSQLDatabase<typeof relations>;
 ```
 
@@ -86,13 +86,13 @@ Nest creates nothing that injects the database until the factory resolves, so th
 
 ```typescript
 // drizzle.config.ts (project root)
-import { defineConfig } from "drizzle-kit";
+import { defineConfig } from 'drizzle-kit';
 
 export default defineConfig({
-  dialect: "turso", // libSQL; 'sqlite' for better-sqlite3, 'postgresql' for Postgres
-  schema: "./src/db/schema.ts",
-  out: "./drizzle",
-  dbCredentials: { url: `file:${process.env.DATABASE_FILE ?? "data/app.db"}` },
+  dialect: 'turso', // libSQL; 'sqlite' for better-sqlite3, 'postgresql' for Postgres
+  schema: './src/db/schema.ts',
+  out: './drizzle',
+  dbCredentials: { url: `file:${process.env.DATABASE_FILE ?? 'data/app.db'}` },
 });
 ```
 
@@ -105,11 +105,11 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
-} from "@nestjs/common";
-import { InjectDrizzle } from "@nestjs/drizzle";
-import { and, asc, eq, gt } from "drizzle-orm";
-import type { Database } from "../db/database.js";
-import { notes, users } from "../db/schema.js";
+} from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
+import { and, asc, eq, gt } from 'drizzle-orm';
+import type { Database } from '../db/database.js';
+import { notes, users } from '../db/schema.js';
 
 @Injectable()
 export class NotesRepository {
@@ -121,7 +121,7 @@ export class NotesRepository {
       return user;
     } catch (error) {
       if (isUniqueViolation(error))
-        throw new ConflictException("Email already registered");
+        throw new ConflictException('Email already registered');
       throw error;
     }
   }
@@ -149,7 +149,7 @@ export class NotesRepository {
       .set(changes)
       .where(and(eq(notes.id, id), eq(notes.userId, userId))) // someone else's note is simply not found
       .returning();
-    if (!note) throw new NotFoundException("Note not found");
+    if (!note) throw new NotFoundException('Note not found');
     return note;
   }
 
@@ -170,9 +170,9 @@ export function isUniqueViolation(error: unknown): boolean {
     e = e.cause as typeof e
   ) {
     if (
-      e.code === "SQLITE_CONSTRAINT_UNIQUE" ||
+      e.code === 'SQLITE_CONSTRAINT_UNIQUE' ||
       e.rawCode === 2067 ||
-      e.code === "23505"
+      e.code === '23505'
     )
       return true;
   }

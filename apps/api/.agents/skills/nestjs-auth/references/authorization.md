@@ -23,7 +23,7 @@ export class AppModule {}
 ## Policies
 
 ```typescript
-import { Policy, type PolicyBefore } from "@nestjs/authorization";
+import { Policy, type PolicyBefore } from '@nestjs/authorization';
 
 @Policy()
 export class NotePolicy implements PolicyBefore<User> {
@@ -31,7 +31,7 @@ export class NotePolicy implements PolicyBefore<User> {
 
   // Runs ahead of every ability of this policy, on routes and in services alike.
   before(user: User | null) {
-    if (user?.role === "admin") return true; // true allows, false denies, nothing lets the ability decide
+    if (user?.role === 'admin') return true; // true allows, false denies, nothing lets the ability decide
   }
 
   // Route abilities: the guard has no record, and may have a guest (null).
@@ -95,7 +95,7 @@ export class NotesService {
     const user = this.context.requireUser();
     const note = await this.repository.findById(id);
     if (!note) throw new NotFoundException(); // 404 first
-    await this.authorization.authorize(NotePolicy, "edit", user, note); // 403 (401 for a guest) when denied
+    await this.authorization.authorize(NotePolicy, 'edit', user, note); // 403 (401 for a guest) when denied
     return this.repository.update(id, changes);
   }
 
@@ -105,7 +105,7 @@ export class NotesService {
     return Promise.all(
       notes.map(async (note) => ({
         ...note,
-        canEdit: await this.authorization.can(NotePolicy, "edit", user, note),
+        canEdit: await this.authorization.can(NotePolicy, 'edit', user, note),
       })),
     );
   }
@@ -137,7 +137,7 @@ export class DenialLog implements OnModuleInit {
   constructor(private readonly events: AuthorizationEvents) {}
   onModuleInit() {
     this.events.events$.subscribe((e) =>
-      this.logger.warn("Denied", {
+      this.logger.warn('Denied', {
         policy: e.policy,
         ability: e.ability,
         reason: e.reason,
@@ -159,10 +159,10 @@ export class DenialLog implements OnModuleInit {
 // Unit: a policy is a plain class. Calling an ability directly skips before(); test before() on its own.
 const quotas = new QuotaService();
 const policy = new NotePolicy(quotas);
-vi.spyOn(quotas, "maxNotesFor").mockResolvedValue(1);
+vi.spyOn(quotas, 'maxNotesFor').mockResolvedValue(1);
 expect(await policy.createMore(alice, 0)).toBe(true);
 expect(await policy.createMore(alice, 1)).toBe(false);
-expect(policy.before({ ...alice, role: "admin" })).toBe(true);
+expect(policy.before({ ...alice, role: 'admin' })).toBe(true);
 
 // Service: the real policy and module, no HTTP. A denial stays an AuthorizationError outside a handler.
 const moduleRef = await Test.createTestingModule({
@@ -177,9 +177,9 @@ const moduleRef = await Test.createTestingModule({
     { provide: AuthenticationContext, useValue: { requireUser: () => alice } },
   ],
 }).compile();
-await expect(moduleRef.get(NotesService).create("x")).rejects.toMatchObject({
-  reason: "forbidden",
-  ability: "createMore",
+await expect(moduleRef.get(NotesService).create('x')).rejects.toMatchObject({
+  reason: 'forbidden',
+  ability: 'createMore',
 });
 ```
 

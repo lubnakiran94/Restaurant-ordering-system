@@ -15,7 +15,7 @@ Contents: how it fits together, the user type, password sign-in, sessions, beare
 
 ```typescript
 // Tell the package your user type once; @CurrentUser(), AuthenticationContext and the providers follow it.
-declare module "@nestjs/authentication" {
+declare module '@nestjs/authentication' {
   interface AuthenticationTypes {
     user: User;
     // refreshTokens: false;  // with `refreshToken: false`, so issue() is typed without one
@@ -81,25 +81,25 @@ export class SessionAuth extends SessionCookieProvider<User> {
 }
 
 @Public()
-@Controller("auth")
+@Controller('auth')
 export class AuthController {
   constructor(
     private readonly credentials: CredentialsService,
     private readonly signInService: SignInService,
   ) {}
 
-  @Post("sign-in")
+  @Post('sign-in')
   @HttpCode(200)
   async signIn(@Body({ schema: credentialsSchema }) body: Credentials) {
     const user = await this.credentials.verify(body.email, body.password);
-    if (!user) throw new UnauthorizedException("Invalid email or password");
+    if (!user) throw new UnauthorizedException('Invalid email or password');
     const { session } = await this.signInService.signIn(user.id, {
-      method: "password",
+      method: 'password',
     }); // sets the cookie itself
-    return { mfaRequired: session.mfa === "pending" };
+    return { mfaRequired: session.mfa === 'pending' };
   }
 
-  @Post("sign-out")
+  @Post('sign-out')
   @HttpCode(204)
   async signOut() {
     if (!(await this.signInService.signOut()))
@@ -120,7 +120,7 @@ Checked on 0.1.6: with a 12-byte key the app stops at startup (`the key is not a
 ```typescript
 // app.module.ts
 (AuthenticationModule.forRoot({
-  accessToken: { key: process.env.JWT_SECRET!, ttl: "15m" }, // issuer and audience are optional, checked when set
+  accessToken: { key: process.env.JWT_SECRET!, ttl: '15m' }, // issuer and audience are optional, checked when set
   // refreshToken: false,  // bearer-only APIs that make clients sign in again: no refresh-token store needed
 }),
   @Injectable()
@@ -138,7 +138,7 @@ Checked on 0.1.6: with a 12-byte key the app stops at startup (`the key is not a
   });
 
 @Public()
-@Controller("auth/token")
+@Controller('auth/token')
 export class TokensController {
   constructor(
     private readonly credentials: CredentialsService,
@@ -149,19 +149,19 @@ export class TokensController {
   @HttpCode(200)
   async issue(@Body({ schema: credentialsSchema }) body: Credentials) {
     const user = await this.credentials.verify(body.email, body.password);
-    if (!user) throw new UnauthorizedException("Invalid email or password");
-    return this.tokens.issue(String(user.id), { method: "password" }); // { accessToken, expiresIn, refreshToken }
+    if (!user) throw new UnauthorizedException('Invalid email or password');
+    return this.tokens.issue(String(user.id), { method: 'password' }); // { accessToken, expiresIn, refreshToken }
   }
 
-  @Post("refresh")
+  @Post('refresh')
   @HttpCode(200)
-  refresh(@Body("refreshToken") refreshToken: string) {
+  refresh(@Body('refreshToken') refreshToken: string) {
     return this.tokens.refresh(refreshToken); // a new pair; an unknown, expired or reused token is a 401
   }
 
-  @Post("revoke")
+  @Post('revoke')
   @HttpCode(204)
-  async revoke(@Body("refreshToken") refreshToken: string) {
+  async revoke(@Body('refreshToken') refreshToken: string) {
     await this.tokens.revoke(refreshToken); // same answer for unknown tokens (RFC 7009)
   }
 }
@@ -182,7 +182,7 @@ export class TokensController {
     AuthenticationModule.forRoot({}), // no accessToken: this app's tokens come from @nestjs/jwt
     JwtModule.register({
       secret: process.env.JWT_SECRET!,
-      signOptions: { expiresIn: "15m" },
+      signOptions: { expiresIn: '15m' },
     }), // the secret as given: no padding, no hashing
     // ...
   ],
@@ -193,13 +193,13 @@ export class AppModule {}
 
 ```typescript
 // jwt-auth.provider.ts
-import { Injectable, type ExecutionContext } from "@nestjs/common";
-import { JwtService } from "@nestjs/jwt";
+import { Injectable, type ExecutionContext } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import {
   AuthenticationError,
   AuthenticationProvider,
   AuthenticationRegistry,
-} from "@nestjs/authentication";
+} from '@nestjs/authentication';
 
 @Injectable()
 export class JwtAuth extends AuthenticationProvider<User> {
@@ -213,21 +213,21 @@ export class JwtAuth extends AuthenticationProvider<User> {
   }
 
   async authenticate(context: ExecutionContext) {
-    const header = this.header(context, "authorization");
-    if (!header?.startsWith("Bearer ")) return null; // no credentials: the guard answers 401
+    const header = this.header(context, 'authorization');
+    if (!header?.startsWith('Bearer ')) return null; // no credentials: the guard answers 401
     let sub: number;
     try {
       ({ sub } = await this.jwt.verifyAsync<{ sub: number }>(header.slice(7))); // HS256, checks exp
     } catch {
-      throw new AuthenticationError("Invalid or expired token"); // 401
+      throw new AuthenticationError('Invalid or expired token'); // 401
     }
     const user = await this.users.findById(sub); // current user and role, on every request
-    if (!user) throw new AuthenticationError("Invalid or expired token");
+    if (!user) throw new AuthenticationError('Invalid or expired token');
     return { user };
   }
 
   challenge() {
-    return "Bearer"; // WWW-Authenticate on a 401
+    return 'Bearer'; // WWW-Authenticate on a 401
   }
 }
 ```
@@ -244,7 +244,7 @@ export class ApiKeyAuth extends ApiKeyProvider<User> {
     private readonly users: UsersRepository,
     registry: AuthenticationRegistry,
   ) {
-    super({ prefix: "acme" }); // keys look like acme_<id>_<secret>; the prefix lets secret scanners find leaks
+    super({ prefix: 'acme' }); // keys look like acme_<id>_<secret>; the prefix lets secret scanners find leaks
     registry.registerProvider(this, { order: 2 });
   }
 
@@ -258,7 +258,7 @@ export class ApiKeyAuth extends ApiKeyProvider<User> {
 
 // Managed with a session only: a leaked key can't create more keys or revoke its owner's.
 @Authenticate({ providers: [SessionAuth] })
-@Controller("api-keys")
+@Controller('api-keys')
 export class ApiKeysController {
   constructor(
     private readonly apiKeyAuth: ApiKeyAuth,
@@ -266,16 +266,16 @@ export class ApiKeysController {
   ) {}
 
   @Post()
-  async create(@CurrentUser("id") userId: string) {
+  async create(@CurrentUser('id') userId: string) {
     const { key, id, hash } = this.apiKeyAuth.generate();
     const expiresAt = new Date(Date.now() + 365 * 24 * 3600 * 1000);
     await this.keys.insert({ id, userId, hash, expiresAt }); // store the hash, never the key
     return { id, key, expiresAt }; // the only response that ever contains the key
   }
 
-  @Delete(":id")
+  @Delete(':id')
   @HttpCode(204)
-  async revoke(@CurrentUser("id") userId: string, @Param("id") id: string) {
+  async revoke(@CurrentUser('id') userId: string, @Param('id') id: string) {
     if (!(await this.keys.delete({ id, userId })))
       throw new NotFoundException(); // another user's key: 404
   }

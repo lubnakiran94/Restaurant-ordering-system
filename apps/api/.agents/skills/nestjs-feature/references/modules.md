@@ -30,7 +30,7 @@ class ModA {}
 ## Tokens for things that aren't classes
 
 ```typescript
-export const NOTES_REPOSITORY = Symbol("NOTES_REPOSITORY");
+export const NOTES_REPOSITORY = Symbol('NOTES_REPOSITORY');
 
 @Module({
   providers: [

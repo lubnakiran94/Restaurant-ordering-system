@@ -7,28 +7,28 @@ Docs: https://docs.nestjs.com/application/configuration.md, https://docs.nestjs.
 ## main.ts
 
 ```typescript
-import { ConsoleLogger } from "@nestjs/common";
-import { NestFactory } from "@nestjs/core";
-import type { NestExpressApplication } from "@nestjs/platform-express";
-import { AppModule } from "./app.module.js";
-import { ObserveInstrument } from "./observe.js";
+import { ConsoleLogger } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { AppModule } from './app.module.js';
+import { ObserveInstrument } from './observe.js';
 
 const app = await NestFactory.create<NestExpressApplication>(AppModule, {
   instrument: ObserveInstrument, // with an explicit adapter, these options are the THIRD argument
   logger: new ConsoleLogger({
     json: true,
-    logLevels: ["log", "warn", "error", "fatal"],
-    redact: ["password", "authorization"],
+    logLevels: ['log', 'warn', 'error', 'fatal'],
+    redact: ['password', 'authorization'],
   }),
 });
-app.set("trust proxy", 1);
+app.set('trust proxy', 1);
 app.enableShutdownHooks();
 
 const server = app.getHttpServer();
 server.keepAliveTimeout = 65_000; // longer than the load balancer's idle timeout (AWS ALB: 60 s); Node's default is 5 s
 server.headersTimeout = 66_000; // must stay above keepAliveTimeout
 
-await app.listen(process.env.PORT ?? 3000, "0.0.0.0");
+await app.listen(process.env.PORT ?? 3000, '0.0.0.0');
 ```
 
 ## Observe
@@ -107,9 +107,9 @@ Module options (`forRoot({...})`) are evaluated when the file is imported. To re
 
 ```typescript
 // rate-limit.module.ts
-import { Module } from "@nestjs/common";
-import { APP_GUARD } from "@nestjs/core";
-import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
+import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 
 // Imported after AuthenticationModule: global guards run in module order, so request.user is set here.
 @Module({
@@ -137,14 +137,14 @@ Checked: with a limit of 3, user A's 4th request is a 429 with `Retry-After: 60`
 ## Health and readiness
 
 ```typescript
-import { Controller, Get, Injectable } from "@nestjs/common";
-import { InjectDrizzle } from "@nestjs/drizzle";
+import { Controller, Get, Injectable } from '@nestjs/common';
+import { InjectDrizzle } from '@nestjs/drizzle';
 import {
   HealthCheck,
   HealthCheckService,
   HealthIndicatorService,
-} from "@nestjs/terminus";
-import { sql } from "drizzle-orm";
+} from '@nestjs/terminus';
+import { sql } from 'drizzle-orm';
 
 @Injectable()
 export class DatabaseHealthIndicator {
@@ -160,7 +160,7 @@ export class DatabaseHealthIndicator {
       .attempt(async () => {
         await this.db.run(sql`select 1`);
       })
-      .withTimeout("1s");
+      .withTimeout('1s');
   }
 }
 
@@ -173,14 +173,14 @@ export class HealthController {
     private readonly database: DatabaseHealthIndicator,
   ) {}
 
-  @Get("health") live() {
-    return { status: "ok" };
+  @Get('health') live() {
+    return { status: 'ok' };
   } // liveness: no dependencies; a restart doesn't fix a database
 
-  @Get("ready")
+  @Get('ready')
   @HealthCheck()
   ready() {
-    return this.health.check([() => this.database.isHealthy("database")]);
+    return this.health.check([() => this.database.isHealthy('database')]);
   } // 503 when a check fails
 }
 
@@ -199,25 +199,25 @@ Checked: `/ready` answers `{"status":"ok","info":{"database":{"responseTime":1,"
 
 ```typescript
 // main.ts
-import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 const config = new DocumentBuilder()
-  .setTitle("Orders API")
-  .setVersion("1.0")
+  .setTitle('Orders API')
+  .setVersion('1.0')
   .addBearerAuth()
   .build();
 const documentFactory = () => {
   const document = SwaggerModule.createDocument(app, config);
   // setup() serves the document outside Nest's router, so it isn't listed: add its own route.
-  document.paths["/docs-json"] = {
+  document.paths['/docs-json'] = {
     get: {
-      summary: "This OpenAPI document",
-      responses: { "200": { description: "The document" } },
+      summary: 'This OpenAPI document',
+      responses: { '200': { description: 'The document' } },
     },
   };
   return document;
 };
-SwaggerModule.setup("docs", app, documentFactory); // JSON at /docs-json by default (jsonDocumentUrl to change it)
+SwaggerModule.setup('docs', app, documentFactory); // JSON at /docs-json by default (jsonDocumentUrl to change it)
 ```
 
 - Checked: without the added entry, the JSON document's `paths` doesn't contain its own route.

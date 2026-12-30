@@ -13,13 +13,13 @@ Each pipe ignores the other's parameters, so both can be bound at once while an 
 
 ```typescript
 // main.ts
-import { StandardSchemaValidationPipe } from "@nestjs/common";
+import { StandardSchemaValidationPipe } from '@nestjs/common';
 app.useGlobalPipes(new StandardSchemaValidationPipe());
 ```
 
 ```typescript
 // notes.schemas.ts
-import { z } from "zod";
+import { z } from 'zod';
 
 export const createNoteSchema = z.object({
   title: z.string().trim().min(1).max(200),
@@ -48,12 +48,12 @@ import {
   Patch,
   Post,
   Query,
-} from "@nestjs/common";
-import { z } from "zod";
+} from '@nestjs/common';
+import { z } from 'zod';
 
 const id = z.coerce.number().int().positive();
 
-@Controller("notes")
+@Controller('notes')
 export class NotesController {
   constructor(private readonly notes: NotesService) {}
 
@@ -69,9 +69,9 @@ export class NotesController {
     return this.notes.list(query);
   }
 
-  @Patch(":id")
+  @Patch(':id')
   update(
-    @Param("id", { schema: id }) noteId: number,
+    @Param('id', { schema: id }) noteId: number,
     @Body({ schema: updateNoteSchema }) body: UpdateNote,
   ) {
     return this.notes.update(noteId, body);
@@ -96,8 +96,8 @@ app.useGlobalPipes(new ValidationPipe({ whitelist: true })); // add forbidNonWhi
 ```
 
 ```typescript
-import { PartialType } from "@nestjs/mapped-types";
-import { IsBoolean, IsString, Length, ValidateIf } from "class-validator";
+import { PartialType } from '@nestjs/mapped-types';
+import { IsBoolean, IsString, Length, ValidateIf } from 'class-validator';
 
 export class CreateNoteDto {
   @IsString()
